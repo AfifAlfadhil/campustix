@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #F8F8F6;
+  --cobalt: #0044FF;
+  --mint: #00E588;
+  --ink: #111111;
+  --surface: #FFFFFF;
+  --brutal-yellow: #FFE600;
+  --brutal-red: #FF3B30;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-cobalt: var(--cobalt);
+  --color-mint: var(--mint);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-brutal-yellow: var(--brutal-yellow);
+  --color-brutal-red: var(--brutal-red);
+  --font-display: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  .nb-card {
+    border: 2px solid #111111;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0px #111111;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nb-card-sm {
+    border: 2px solid #111111;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0px #111111;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nb-kpi-card {
+    container-type: inline-size;
+  }
+
+  .nb-kpi-currency {
+    font-size: clamp(1.05rem, 9.5cqi, 1.7rem);
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  .nb-btn {
+    border: 2px solid #111111;
+    border-radius: 8px;
+    box-shadow: 3px 3px 0px #111111;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    cursor: pointer;
+    max-width: 100%;
+  }
+
+  .nb-btn:hover:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px #111111;
+  }
+
+  .nb-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px #111111;
+  }
+
+  .nb-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .nb-input {
+    border: 2px solid #111111;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+    color: #111111;
+    transition: box-shadow 0.12s ease;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nb-input:focus {
+    outline: none;
+    box-shadow: 3px 3px 0px #0044FF;
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "campustix-monorepo",
+  "version": "0.4.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "node backend/server.mjs",
+    "dev:b2c": "npm --workspace=apps/b2c run dev",
+    "dev:b2b": "npm --workspace=apps/b2b run dev",
+    "dev:admin": "npm --workspace=apps/admin run dev",
+    "build:b2c": "npm --workspace=apps/b2c run build",
+    "build:b2b": "npm --workspace=apps/b2b run build",
+    "build:admin": "npm --workspace=apps/admin run build",
+    "build": "npm run build:b2c && npm run build:b2b && npm run build:admin",
+    "lint:b2c": "npm --workspace=apps/b2c run lint",
+    "lint:b2b": "npm --workspace=apps/b2b run lint",
+    "lint:admin": "npm --workspace=apps/admin run lint",
+    "lint": "npm run lint:b2c && npm run lint:b2b && npm run lint:admin"
+  },
+  "dependencies": {
+    "lucide-react": "^1.15.0",
+    "next": "16.5.0",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}
