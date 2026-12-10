@@ -97,9 +97,30 @@ export async function handleRequest(req, res) {
 
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-    const pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+    const forwardedParams = url.searchParams.getAll("__path").filter(Boolean);
+    let forwarded = forwardedParams.length > 0 ? forwardedParams.join("/") : null;
+    if (forwarded === null && req.query && req.query.__path !== undefined) {
+      forwarded = Array.isArray(req.query.__path)
+        ? req.query.__path.filter(Boolean).join("/")
+        : String(req.query.__path);
+    }
+    if (forwarded === null && req.query && req.query.path !== undefined) {
+      forwarded = Array.isArray(req.query.path)
+        ? req.query.path.filter(Boolean).join("/")
+        : String(req.query.path);
+    }
+    let pathname;
+    if (forwarded !== null && forwarded !== "$1") {
+      const clean = String(forwarded).replace(/^\/+/, "").replace(/\/+$/, "").replace(/\/{2,}/g, "/");
+      pathname = clean ? `/api/${clean}` : "/api";
+    } else {
+      pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+    }
 
-    if (req.method === "GET" && (pathname === "/" || pathname === "/api" || pathname === "/api/health")) {
+    if (
+      req.method === "GET" &&
+      (pathname === "/" || pathname === "/api" || pathname === "/api/index" || pathname === "/api/health")
+    ) {
       return sendJson(res, 200, {
         ok: true,
         service: "campustix-api",
