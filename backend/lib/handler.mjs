@@ -37,6 +37,7 @@ function addRevenue(db, streamId, delta) {
 function sendJson(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
@@ -45,15 +46,23 @@ function sendJson(res, status, data) {
 }
 
 function readBody(req) {
-  if (req.body && typeof req.body === "object") {
-    return Promise.resolve(req.body);
-  }
-  if (typeof req.body === "string") {
-    try {
-      return Promise.resolve(JSON.parse(req.body));
-    } catch {
-      return Promise.resolve({});
+  try {
+    const preParsed = req.body;
+    if (Buffer.isBuffer(preParsed)) {
+      const text = preParsed.toString("utf8");
+      return Promise.resolve(text ? JSON.parse(text) : {});
     }
+    if (preParsed && typeof preParsed === "object") {
+      return Promise.resolve(preParsed);
+    }
+    if (typeof preParsed === "string") {
+      return Promise.resolve(preParsed ? JSON.parse(preParsed) : {});
+    }
+  } catch {
+    return Promise.resolve({});
+  }
+  if (req.readableEnded) {
+    return Promise.resolve({});
   }
   return new Promise((resolve) => {
     const chunks = [];
@@ -88,7 +97,7 @@ export async function handleRequest(req, res) {
 
   try {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-    const pathname = url.pathname.replace(/\/+$/, "") || "/";
+    const pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
 
     if (req.method === "GET" && (pathname === "/" || pathname === "/api" || pathname === "/api/health")) {
       return sendJson(res, 200, {
