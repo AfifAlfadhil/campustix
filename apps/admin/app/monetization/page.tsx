@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Megaphone, Plus, Sparkles } from "lucide-react";
+import { Megaphone, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useAdmin } from "@/lib/store";
 import { formatIDR } from "@/lib/format";
 import { SponsorPartnerItem } from "@/lib/types";
@@ -11,6 +11,7 @@ export default function MonetizationManagementPage() {
     featuredSlots,
     sponsors,
     toggleFeaturedSlot,
+    deleteEvent,
     toggleSponsorStatus,
     addSponsorPartner,
   } = useAdmin();
@@ -55,34 +56,55 @@ export default function MonetizationManagementPage() {
           </div>
 
           <div className="space-y-3">
-            {featuredSlots.map((slot) => (
-              <div
-                key={slot.id}
-                className="rounded-xl border-2 border-[#111111] bg-[#F8F8F6] p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-display text-sm font-extrabold break-words">
-                    {slot.eventTitle}
-                  </p>
-                  <p className="text-xs text-[#111111]/65 break-words">{slot.organizerName}</p>
-                  <p className="font-mono text-[11px] text-[#0044FF] font-bold mt-1 break-words">
-                    {slot.periodLabel} • {formatIDR(slot.packageFee)}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => toggleFeaturedSlot(slot.id)}
-                  className={`nb-btn shrink-0 px-3.5 py-1.5 font-mono text-xs font-extrabold ${
-                    slot.activeOnB2C
-                      ? "bg-[#00E588] text-[#111111]"
-                      : "bg-white text-[#111111]/60"
-                  }`}
+            {featuredSlots.length === 0 ? (
+              <p className="rounded-xl border-2 border-dashed border-[#111111]/25 bg-[#F8F8F6] p-5 text-center text-xs text-[#111111]/60">
+                Belum ada event terdaftar.
+              </p>
+            ) : (
+              featuredSlots.map((slot) => (
+                <div
+                  key={slot.id}
+                  className="rounded-xl border-2 border-[#111111] bg-[#F8F8F6] p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
                 >
-                  {slot.activeOnB2C ? "Tayang" : "Nonaktif"}
-                </button>
-              </div>
-            ))}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-sm font-extrabold break-words">
+                      {slot.eventTitle}
+                    </p>
+                    <p className="text-xs text-[#111111]/65 break-words">{slot.organizerName}</p>
+                    <p className="font-mono text-[11px] text-[#0044FF] font-bold mt-1 break-words">
+                      {slot.periodLabel} • {formatIDR(slot.packageFee)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => toggleFeaturedSlot(slot.id)}
+                      className={`nb-btn shrink-0 px-3.5 py-1.5 font-mono text-xs font-extrabold ${
+                        slot.activeOnB2C
+                          ? "bg-[#00E588] text-[#111111]"
+                          : "bg-white text-[#111111]/60"
+                      }`}
+                    >
+                      {slot.activeOnB2C ? "Tayang" : "Nonaktif"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus ${slot.eventTitle}`}
+                      title="Hapus event"
+                      onClick={() => {
+                        if (window.confirm(`Hapus permanen event "${slot.eventTitle}"?`)) {
+                          void deleteEvent(slot.id);
+                        }
+                      }}
+                      className="nb-btn shrink-0 bg-[#FF3B30] p-2 text-white"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
@@ -95,37 +117,43 @@ export default function MonetizationManagementPage() {
             </h2>
 
             <div className="space-y-3">
-              {sponsors.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="rounded-xl border-2 border-[#111111] bg-[#F8F8F6] p-4 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3"
-                >
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-display text-sm font-extrabold break-words">
-                        {sp.brandName}
-                      </p>
-                      <span className="shrink-0 rounded-md border border-[#111111] bg-[#FFE600] px-2 py-0.5 font-mono text-[10px] font-bold">
-                        {formatIDR(sp.monthlyFee)}/bln
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#111111]/70 break-words">{sp.tagline}</p>
-                    <p className="font-mono text-[10px] font-bold text-[#0044FF] break-words">
-                      Lokasi: {sp.placement}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => toggleSponsorStatus(sp.id)}
-                    className={`nb-btn shrink-0 px-3 py-1.5 font-mono text-xs font-extrabold ${
-                      sp.active ? "bg-[#00E588] text-[#111111]" : "bg-white text-[#111111]/60"
-                    }`}
+              {sponsors.length === 0 ? (
+                <p className="rounded-xl border-2 border-dashed border-[#111111]/25 bg-[#F8F8F6] p-5 text-center text-xs text-[#111111]/60">
+                  Belum ada sponsor aktif.
+                </p>
+              ) : (
+                sponsors.map((sp) => (
+                  <div
+                    key={sp.id}
+                    className="rounded-xl border-2 border-[#111111] bg-[#F8F8F6] p-4 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3"
                   >
-                    {sp.active ? "Aktif" : "Jeda"}
-                  </button>
-                </div>
-              ))}
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-display text-sm font-extrabold break-words">
+                          {sp.brandName}
+                        </p>
+                        <span className="shrink-0 rounded-md border border-[#111111] bg-[#FFE600] px-2 py-0.5 font-mono text-[10px] font-bold">
+                          {formatIDR(sp.monthlyFee)}/bln
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#111111]/70 break-words">{sp.tagline}</p>
+                      <p className="font-mono text-[10px] font-bold text-[#0044FF] break-words">
+                        Lokasi: {sp.placement}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleSponsorStatus(sp.id)}
+                      className={`nb-btn shrink-0 px-3 py-1.5 font-mono text-xs font-extrabold ${
+                        sp.active ? "bg-[#00E588] text-[#111111]" : "bg-white text-[#111111]/60"
+                      }`}
+                    >
+                      {sp.active ? "Aktif" : "Jeda"}
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

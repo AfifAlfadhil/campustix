@@ -28,6 +28,7 @@ export type AdminSettlementStatus =
 
 export interface EscrowSettlementRequest {
   id: string;
+  eventId?: string | null;
   organizerName: string;
   eventTitle: string;
   ticketsSold: number;
@@ -39,6 +40,23 @@ export interface EscrowSettlementRequest {
   accountHolder: string;
   requestedAt: string;
   status: AdminSettlementStatus;
+}
+
+export interface AdminEventItem {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  organizerName: string;
+  organizerEmail?: string;
+  organizerType?: string;
+  dateLabel: string;
+  timeLabel?: string;
+  location: string;
+  featured: boolean;
+  isPremium: boolean;
+  ticketsSold: number;
+  totalQuota: number;
 }
 
 export interface FeaturedSlotItem {

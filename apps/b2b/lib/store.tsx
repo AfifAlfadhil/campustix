@@ -66,6 +66,7 @@ interface B2BContextValue {
   registerOrganizer: (input: RegisterOrganizerInput) => Promise<void>;
   logoutOrganizer: () => void;
   createEvent: (event: OrganizerEvent) => void;
+  updateEvent: (eventId: string, patch: Partial<OrganizerEvent>) => Promise<{ ok: boolean; error?: string }>;
   scanTicketCode: (rawCode: string, targetEventId: string) => ScanResult;
   toggleCheckIn: (attendeeId: string) => void;
   markPaid: (attendeeId: string) => void;
@@ -536,6 +537,75 @@ export function B2BProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const updateEvent = async (
+      eventId: string,
+      patch: Partial<OrganizerEvent>
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const current = loadClientState();
+      const existing = current.allEvents.find((e) => e.id === eventId);
+      if (!existing) {
+        return { ok: false, error: "Event tidak ditemukan." };
+      }
+      const merged: OrganizerEvent = {
+        ...existing,
+        ...patch,
+        id: existing.id,
+        slug: existing.slug,
+        posterImage:
+          patch.posterImage === ""
+            ? undefined
+            : patch.posterImage !== undefined
+              ? patch.posterImage
+              : existing.posterImage,
+      };
+
+      updateStore((prev) => ({
+        ...prev,
+        allEvents: prev.allEvents.map((e) => (e.id === eventId ? merged : e)),
+        allAttendees: prev.allAttendees.map((a) =>
+          a.eventId === eventId ? { ...a, eventTitle: merged.title } : a
+        ),
+        allVouchers: prev.allVouchers.map((v) =>
+          v.eventId === eventId ? { ...v, eventTitle: merged.title } : v
+        ),
+      }));
+
+      try {
+        const res = await fetch(`${API_URL}/api/events/${encodeURIComponent(eventId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: merged.title,
+            category: merged.category,
+            organizerName: merged.organizerName,
+            date: merged.date,
+            dateLabel: merged.dateLabel,
+            timeLabel: merged.timeLabel,
+            location: merged.location,
+            posterTheme: merged.posterTheme,
+            posterImage: patch.posterImage === "" ? "" : merged.posterImage,
+            description: merged.description,
+            tiers: merged.tiers,
+            customFields: merged.customFields,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.event) {
+            updateStore((prev) => ({
+              ...prev,
+              allEvents: prev.allEvents.map((e) => (e.id === eventId ? data.event : e)),
+            }));
+          }
+          return { ok: true };
+        }
+        const err = await res.json().catch(() => ({}));
+        return { ok: false, error: err.error || "Gagal menyimpan perubahan event." };
+      } catch {
+        return { ok: true };
+      }
+    };
+
     const scanTicketCode = (rawCode: string, targetEventId: string): ScanResult => {
       const norm = rawCode.trim().toUpperCase();
       const current = loadClientState();
@@ -826,6 +896,7 @@ export function B2BProvider({ children }: { children: React.ReactNode }) {
       registerOrganizer,
       logoutOrganizer,
       createEvent,
+      updateEvent,
       scanTicketCode,
       toggleCheckIn,
       markPaid,

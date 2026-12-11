@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
+  AdminEventItem,
   AdminSession,
   CampusVerificationRequest,
   EscrowSettlementRequest,
@@ -14,6 +15,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 interface PersistedAdminState {
   session: AdminSession | null;
+  events: AdminEventItem[];
   verifications: CampusVerificationRequest[];
   settlements: EscrowSettlementRequest[];
   featuredSlots: FeaturedSlotItem[];
@@ -24,6 +26,7 @@ interface PersistedAdminState {
 interface AdminContextValue extends PersistedAdminState {
   loginAdmin: (email: string) => void;
   logoutAdmin: () => void;
+  deleteEvent: (id: string) => Promise<{ ok: boolean; error?: string }>;
   approveVerification: (id: string, note?: string) => void;
   rejectVerification: (id: string, note: string) => void;
   markReconciled: (id: string) => void;
@@ -81,6 +84,7 @@ const EMPTY_REVENUE_STREAMS: RevenueStreamItem[] = [
 
 const DEFAULT_STATE: PersistedAdminState = {
   session: null,
+  events: [],
   verifications: [],
   settlements: [],
   featuredSlots: [],
@@ -100,6 +104,7 @@ function loadClientState(): PersistedAdminState {
       const parsed = JSON.parse(raw) as Partial<PersistedAdminState>;
       clientState = {
         session: parsed.session ?? null,
+        events: Array.isArray(parsed.events) ? parsed.events : [],
         verifications: Array.isArray(parsed.verifications) ? parsed.verifications : [],
         settlements: Array.isArray(parsed.settlements) ? parsed.settlements : [],
         featuredSlots: Array.isArray(parsed.featuredSlots) ? parsed.featuredSlots : [],
@@ -140,6 +145,44 @@ async function syncFromBackend() {
 
     updateStore((prev) => ({
       ...prev,
+      events: Array.isArray(data.events)
+        ? data.events.map(
+            (ev: {
+              id: string;
+              slug?: string;
+              title: string;
+              category?: string;
+              organizerName?: string;
+              organizerEmail?: string;
+              organizerType?: string;
+              dateLabel?: string;
+              timeLabel?: string;
+              location?: string;
+              featured?: boolean;
+              isPremium?: boolean;
+              addons?: { premiumPackage?: boolean };
+              tiers?: Array<{ sold?: number; quota?: number }>;
+            }) => {
+              const tiers = Array.isArray(ev.tiers) ? ev.tiers : [];
+              return {
+                id: ev.id,
+                slug: ev.slug || ev.id,
+                title: ev.title,
+                category: ev.category || "Event",
+                organizerName: ev.organizerName || "Penyelenggara",
+                organizerEmail: ev.organizerEmail,
+                organizerType: ev.organizerType,
+                dateLabel: ev.dateLabel || "-",
+                timeLabel: ev.timeLabel,
+                location: ev.location || "-",
+                featured: Boolean(ev.featured),
+                isPremium: Boolean(ev.isPremium || ev.addons?.premiumPackage),
+                ticketsSold: tiers.reduce((sum, t) => sum + (Number(t.sold) || 0), 0),
+                totalQuota: tiers.reduce((sum, t) => sum + (Number(t.quota) || 0), 0),
+              };
+            }
+          )
+        : prev.events,
       verifications: Array.isArray(data.verifications)
         ? data.verifications
         : prev.verifications,
@@ -217,6 +260,29 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
     const logoutAdmin = () => {
       updateStore((prev) => ({ ...prev, session: null }));
+    };
+
+    const deleteEvent = async (id: string): Promise<{ ok: boolean; error?: string }> => {
+      updateStore((prev) => ({
+        ...prev,
+        events: prev.events.filter((ev) => ev.id !== id),
+        featuredSlots: prev.featuredSlots.filter((f) => f.id !== id),
+        settlements: prev.settlements.filter((s) => s.eventId !== id),
+      }));
+
+      try {
+        const res = await fetch(`${API_URL}/api/events/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          void syncFromBackend();
+          return { ok: false, error: data.error || "Gagal menghapus event di server." };
+        }
+        return { ok: true };
+      } catch {
+        return { ok: true };
+      }
     };
 
     const approveVerification = (id: string, note?: string) => {
@@ -297,6 +363,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     const toggleFeaturedSlot = (id: string) => {
       updateStore((prev) => ({
         ...prev,
+        events: prev.events.map((ev) =>
+          ev.id === id ? { ...ev, featured: !ev.featured } : ev
+        ),
         featuredSlots: prev.featuredSlots.map((f) =>
           f.id === id ? { ...f, activeOnB2C: !f.activeOnB2C } : f
         ),
@@ -355,6 +424,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     return {
       loginAdmin,
       logoutAdmin,
+      deleteEvent,
       approveVerification,
       rejectVerification,
       markReconciled,

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BadgeCheck,
   BarChart3,
+  CalendarDays,
   Landmark,
   LogOut,
   Megaphone,
@@ -16,7 +17,7 @@ import { useAdmin } from "@/lib/store";
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, verifications, settlements, logoutAdmin } = useAdmin();
+  const { session, events, verifications, settlements, logoutAdmin } = useAdmin();
 
   if (pathname.startsWith("/auth")) {
     return <div className="min-h-screen bg-[#F8F8F6] overflow-x-clip">{children}</div>;
@@ -28,20 +29,35 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   ).length;
 
   const navItems = [
-    { href: "/", label: "Ringkasan & Revenue", icon: BarChart3, badge: 0 },
+    { href: "/", label: "Ringkasan & Revenue", shortLabel: "Ringkasan", icon: BarChart3, badge: 0 },
+    {
+      href: "/events",
+      label: "Kelola Event",
+      shortLabel: "Event",
+      icon: CalendarDays,
+      badge: events.length,
+    },
     {
       href: "/verifications",
       label: "Verifikasi Kampus",
+      shortLabel: "Verifikasi",
       icon: BadgeCheck,
       badge: pendingVerifications,
     },
     {
       href: "/settlements",
       label: "Escrow & Settlement",
+      shortLabel: "Escrow",
       icon: Landmark,
       badge: pendingSettlements,
     },
-    { href: "/monetization", label: "Featured & Sponsor", icon: Megaphone, badge: 0 },
+    {
+      href: "/monetization",
+      label: "Featured & Sponsor",
+      shortLabel: "Sponsor",
+      icon: Megaphone,
+      badge: 0,
+    },
   ];
 
   const isActive = (href: string) =>
@@ -166,14 +182,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </button>
       </header>
 
-      {/* Main Area — min-w-0 prevents flex blowout */}
+      {/* Main Area */}
       <div className="flex-1 min-w-0 lg:pl-64 pb-20 lg:pb-12">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-8 py-6 sm:py-8">{children}</div>
       </div>
 
-      {/* Mobile Bottom Nav with Pending Badges */}
+      {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t-2 border-[#111111] bg-[#111111] text-white lg:hidden">
-        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -186,9 +202,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon className="h-4 w-4 mb-0.5" strokeWidth={2.5} />
-                <span className="truncate max-w-full px-1">{item.label.split(" ")[0]}</span>
+                <span className="truncate max-w-full px-0.5">{item.shortLabel}</span>
                 {item.badge > 0 && (
-                  <span className="absolute right-2 top-1 rounded-full border border-[#111111] bg-[#FFE600] px-1 font-mono text-[9px] font-extrabold leading-tight text-[#111111]">
+                  <span className="absolute right-1.5 top-1 rounded-full border border-[#111111] bg-[#FFE600] px-1 font-mono text-[9px] font-extrabold leading-tight text-[#111111]">
                     {item.badge}
                   </span>
                 )}

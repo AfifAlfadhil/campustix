@@ -107,7 +107,7 @@ export function EventDetailClient({ slug }: { slug: string }) {
   const effectiveQty = maxBuyable > 0 ? Math.min(quantity, maxBuyable) : 1;
 
   const subtotal = activeTier.price * effectiveQty;
-  const serviceFee = subtotal === 0 ? 0 : Math.max(2500, Math.round(subtotal * 0.015));
+  const serviceFee = 0;
 
   const dynamicVoucher = appliedPromo
     ? vouchers.find(
@@ -869,12 +869,6 @@ export function EventDetailClient({ slug }: { slug: string }) {
                         </span>
                         <span className="font-mono font-semibold text-[#111111] shrink-0 tabular-nums">
                           {formatIDR(subtotal)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-2 text-[#111111]/70">
-                        <span>Biaya layanan</span>
-                        <span className="font-mono font-semibold text-[#111111] shrink-0 tabular-nums">
-                          {serviceFee === 0 ? "Rp0" : formatIDRNumber(serviceFee)}
                         </span>
                       </div>
                       {totalDiscount > 0 && (

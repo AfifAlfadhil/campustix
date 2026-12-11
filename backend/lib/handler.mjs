@@ -647,6 +647,131 @@ export async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true });
     }
 
+    // === B2B: UPDATE / EDIT EVENT ===
+    if (req.method === "PATCH" && pathname.startsWith("/api/events/")) {
+      const eventId = decodeURIComponent(pathname.replace("/api/events/", "")).trim();
+      if (!eventId || eventId === "featured") {
+        return sendJson(res, 400, { error: "ID event tidak valid." });
+      }
+      const existing = db.events.find((ev) => ev.id === eventId);
+      if (!existing) {
+        return sendJson(res, 404, { error: "Event tidak ditemukan." });
+      }
+      const body = await readBody(req);
+      const existingTierMap = new Map(
+        (Array.isArray(existing.tiers) ? existing.tiers : []).map((t) => [t.id, t])
+      );
+      const nextTiers = Array.isArray(body.tiers)
+        ? body.tiers.map((t, idx) => {
+            const tid = String(t.id || `t-${Date.now()}-${idx}`);
+            const prevTier = existingTierMap.get(tid);
+            const prevSold = prevTier ? Number(prevTier.sold || 0) : Number(t.sold || 0);
+            const quota = Math.max(prevSold, Math.max(1, Number(t.quota) || 1));
+            return {
+              id: tid,
+              name: String(t.name || "Tiket").trim() || "Tiket",
+              description: String(t.description || "").trim(),
+              price: Math.max(0, Number(t.price) || 0),
+              quota,
+              sold: prevSold,
+              salesStart: t.salesStart || prevTier?.salesStart,
+              salesEnd: t.salesEnd || prevTier?.salesEnd,
+            };
+          })
+        : existing.tiers;
+
+      const nextTitle = typeof body.title === "string" && body.title.trim() ? body.title.trim() : existing.title;
+      const nextDate = typeof body.date === "string" && body.date.trim() ? body.date.trim() : existing.date;
+      const nextDateLabel = typeof body.dateLabel === "string" && body.dateLabel.trim() ? body.dateLabel.trim() : existing.dateLabel;
+      const nextTimeLabel = typeof body.timeLabel === "string" && body.timeLabel.trim() ? body.timeLabel.trim() : existing.timeLabel;
+      const nextLocation = typeof body.location === "string" && body.location.trim() ? body.location.trim() : existing.location;
+      const nextOrgName = typeof body.organizerName === "string" && body.organizerName.trim() ? body.organizerName.trim() : existing.organizerName;
+
+      const updated = {
+        ...existing,
+        title: nextTitle,
+        category: typeof body.category === "string" && body.category.trim() ? body.category.trim() : existing.category,
+        organizerName: nextOrgName,
+        organizerCampus: nextOrgName,
+        date: nextDate,
+        dateLabel: nextDateLabel,
+        timeLabel: nextTimeLabel,
+        location: nextLocation,
+        posterTheme: typeof body.posterTheme === "string" && body.posterTheme.trim() ? body.posterTheme.trim() : existing.posterTheme,
+        posterImage: body.posterImage === "" ? undefined : typeof body.posterImage === "string" ? body.posterImage : existing.posterImage,
+        description: typeof body.description === "string" ? body.description.trim() || existing.description : existing.description,
+        tiers: nextTiers,
+        customFields: Array.isArray(body.customFields)
+          ? body.customFields.map((cf) => ({
+              ...cf,
+              placeholder: cf.placeholder || `Isi ${cf.label}`,
+            }))
+          : existing.customFields,
+      };
+
+      db.events = db.events.map((ev) => (ev.id === eventId ? updated : ev));
+      const keysToSave = ["events"];
+
+      if (
+        nextTitle !== existing.title ||
+        nextDate !== existing.date ||
+        nextDateLabel !== existing.dateLabel ||
+        nextTimeLabel !== existing.timeLabel ||
+        nextLocation !== existing.location ||
+        nextOrgName !== existing.organizerName
+      ) {
+        db.tickets = db.tickets.map((t) =>
+          t.eventId === eventId
+            ? {
+                ...t,
+                eventTitle: nextTitle,
+                eventDate: nextDate,
+                eventDateLabel: nextDateLabel,
+                eventTimeLabel: nextTimeLabel,
+                eventLocation: nextLocation,
+                organizerName: nextOrgName,
+              }
+            : t
+        );
+        db.vouchers = db.vouchers.map((v) =>
+          v.eventId === eventId ? { ...v, eventTitle: nextTitle } : v
+        );
+        keysToSave.push("tickets", "vouchers");
+      }
+
+      await writeDb(db, keysToSave);
+      return sendJson(res, 200, { ok: true, event: updated });
+    }
+
+    // === ADMIN: DELETE EVENT ===
+    if (req.method === "DELETE" && pathname.startsWith("/api/events/")) {
+      const eventId = decodeURIComponent(pathname.replace("/api/events/", "")).trim();
+      if (!eventId) {
+        return sendJson(res, 400, { error: "ID event tidak valid." });
+      }
+      const exists = db.events.some((ev) => ev.id === eventId);
+      if (!exists) {
+        return sendJson(res, 404, { error: "Event tidak ditemukan." });
+      }
+      db.events = db.events.filter((ev) => ev.id !== eventId);
+      db.tickets = db.tickets.filter((t) => t.eventId !== eventId);
+      db.reviews = db.reviews.filter((r) => r.eventId !== eventId);
+      db.vouchers = db.vouchers.filter((v) => v.eventId !== eventId);
+      db.broadcasts = db.broadcasts.filter((b) => b.eventId !== eventId);
+      db.teamMembers = db.teamMembers.filter((m) => m.eventId !== eventId);
+      db.settlements = db.settlements.filter((s) => s.eventId !== eventId);
+      await writeDb(db, [
+        "events",
+        "tickets",
+        "reviews",
+        "vouchers",
+        "broadcasts",
+        "teamMembers",
+        "settlements",
+      ]);
+      return sendJson(res, 200, { ok: true, deletedId: eventId });
+    }
+
     if (req.method === "POST" && pathname === "/api/sponsors") {
       const body = await readBody(req);
       const sp = {

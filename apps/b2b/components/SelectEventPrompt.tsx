@@ -2,11 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Calendar,
   Crown,
   MapPin,
+  Pencil,
   Plus,
   Ticket as TicketIcon,
 } from "lucide-react";
@@ -29,6 +31,7 @@ export function SelectEventPrompt({
   heading?: string;
   subtitle?: string;
 }) {
+  const router = useRouter();
   const { account, events, selectEvent } = useB2B();
 
   if (!account) {
@@ -98,14 +101,13 @@ export function SelectEventPrompt({
             const bannerClass = THEME_BG[ev.posterTheme] || THEME_BG.cobalt;
 
             return (
-              <button
+              <div
                 key={ev.id}
-                type="button"
-                onClick={() => selectEvent(ev.id)}
-                className="group nb-card bg-white overflow-hidden text-left flex flex-col cursor-pointer transition-transform duration-150 hover:-translate-y-1"
+                className="group nb-card bg-white overflow-hidden text-left flex flex-col transition-transform duration-150 hover:-translate-y-1"
               >
                 <div
-                  className={`relative h-24 w-full border-b-2 border-[#111111] overflow-hidden p-3.5 flex items-start justify-between gap-2 ${bannerClass}`}
+                  onClick={() => selectEvent(ev.id)}
+                  className={`relative h-24 w-full border-b-2 border-[#111111] overflow-hidden p-3.5 flex items-start justify-between gap-2 cursor-pointer ${bannerClass}`}
                 >
                   {ev.posterImage && (
                     <>
@@ -132,7 +134,10 @@ export function SelectEventPrompt({
                 </div>
 
                 <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3.5 w-full min-w-0">
-                  <div className="space-y-2 min-w-0">
+                  <div
+                    onClick={() => selectEvent(ev.id)}
+                    className="space-y-2 min-w-0 cursor-pointer"
+                  >
                     <h2 className="font-display text-base sm:text-lg font-extrabold leading-snug text-[#111111] group-hover:text-[#0044FF] transition-colors break-words">
                       {ev.title}
                     </h2>
@@ -161,15 +166,31 @@ export function SelectEventPrompt({
                     <div className="h-2 w-full rounded-full border border-[#111111] bg-[#F8F8F6] overflow-hidden">
                       <div className="h-full bg-[#00E588]" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="flex justify-end pt-0.5">
-                      <span className="inline-flex items-center gap-1 font-display text-xs font-extrabold uppercase text-[#0044FF] group-hover:translate-x-0.5 transition-transform">
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectEvent(ev.id);
+                          router.push("/events/edit");
+                        }}
+                        className="nb-btn inline-flex items-center gap-1.5 bg-[#F8F8F6] px-3 py-1.5 font-display text-[11px] font-extrabold uppercase text-[#111111] hover:bg-[#FFE600]"
+                      >
+                        <Pencil className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => selectEvent(ev.id)}
+                        className="inline-flex items-center gap-1 font-display text-xs font-extrabold uppercase text-[#0044FF] hover:translate-x-0.5 transition-transform cursor-pointer"
+                      >
                         Kelola
                         <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
-                      </span>
+                      </button>
                     </div>
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </section>

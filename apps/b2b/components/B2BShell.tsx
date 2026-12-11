@@ -15,6 +15,7 @@ import {
   LogIn,
   Menu,
   MessageSquareHeart,
+  Pencil,
   Plus,
   QrCode,
   Ticket,
@@ -46,7 +47,7 @@ export function B2BShell({ children }: { children: React.ReactNode }) {
   );
   const pendingFeedbackCount = feedbacks.filter((f) => !f.followedUp).length;
   const onDrawerRoute =
-    isActive("/premium") || isActive("/feedback") || isActive("/events/create");
+    isActive("/premium") || isActive("/feedback") || isActive("/events/create") || isActive("/events/edit");
 
   const handleSwitchEvent = () => {
     selectEvent(null);
@@ -119,6 +120,17 @@ export function B2BShell({ children }: { children: React.ReactNode }) {
                   >
                     <BarChart3 className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                     <span className="truncate">Overview</span>
+                  </Link>
+                  <Link
+                    href="/events/edit"
+                    className={`flex items-center gap-3 rounded-lg border-2 px-3.5 py-2 font-display text-sm font-bold transition-all ${
+                      isActive("/events/edit")
+                        ? "border-[#111111] bg-[#0044FF] text-white shadow-[3px_3px_0px_#111111]"
+                        : "border-transparent text-[#111111]/80 hover:border-[#111111] hover:bg-[#F8F8F6]"
+                    }`}
+                  >
+                    <Pencil className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                    <span className="truncate">Edit Event</span>
                   </Link>
                   <Link
                     href="/attendees"
@@ -460,6 +472,17 @@ export function B2BShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="space-y-2">
+              <Link
+                href="/events/edit"
+                onClick={() => setDrawerOpen(false)}
+                className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111111] bg-[#00E588] px-4 py-3 text-[#111111] font-display text-xs font-extrabold uppercase"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Pencil className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                  <span className="truncate">Edit Event</span>
+                </span>
+              </Link>
+
               <Link
                 href="/premium"
                 onClick={() => setDrawerOpen(false)}
